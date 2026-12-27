@@ -1,0 +1,16 @@
+{
+  "schema": "daria.midnight.issue-voting.rounds.v1",
+  "canonicalDomain": "https://dariait.com",
+  "repository": "https://github.com/muhi-huki/midnight-issue-voting",
+  "officialRoundCount": 0,
+  "officialRounds": [],
+  "previewTestBallots": [
+    {
+      "roundNumber": 0,
+      "label": "Round #0 — Preview Test Ballot (Unannounced)",
+      "network": "preview",
+      "contractAddress": "95529ae245ec4b2b1aa7207f77a25ab9f177395fee7446ef39cad2be9e17b168",
+      "votingDeadlineIso": "2027-02-01T00:00:00.000Z"
+    }
+  ]
+}

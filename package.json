@@ -1,0 +1,42 @@
+{
+  "name": "midnight-issue-voting",
+  "version": "1.0.0",
+  "description": "Zero-DUST On-Chain GitHub Issue Voting Smart Contract (Compact v3), Leaderboard Chart CLI & TypeScript SDK on Midnight Network (until 1 Feb 2027 UTC), powered by DARIA (https://dariait.com).",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "midnight-issue-voting": "./dist/src/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "cli": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "midnight-network",
+    "compact-v3",
+    "smart-contract",
+    "zero-knowledge",
+    "nullifier",
+    "github-issues",
+    "voting",
+    "zero-dust",
+    "daria"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.2",
+    "vitest": "^4.1.12"
+  }
+}

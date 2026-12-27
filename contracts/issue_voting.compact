@@ -1,0 +1,250 @@
+// SPDX-License-Identifier: MIT
+pragma language_version >= 0.23;
+
+import CompactStandardLibrary;
+
+// Immutable on-chain contract authenticity & provenance header,
+// cryptographically bound into the Midnight contractAddress at deploy time.
+export struct ContractHeader {
+  contractSpec: Opaque<"string">;
+  roundNumber: Uint<32>;
+  ballotTitle: Opaque<"string">;
+  canonicalDomain: Opaque<"string">;
+  scopeRepoUrl: Opaque<"string">;
+  sourceCodeSha256: Bytes<32>;
+}
+
+// Public on-chain record for each GitHub issue on the ballot,
+// including transparent audit fields for any canceled exploitative votes.
+export struct BallotIssue {
+  issueNumber: Uint<32>;
+  description: Opaque<"string">;
+  githubUrl: Opaque<"string">;
+  votes: Uint<64>;
+  canceledVotes: Uint<64>;
+  disqualified: Boolean;
+  moderationNote: Opaque<"string">;
+}
+
+// Public Midnight ledger state
+export ledger contractHeader: ContractHeader;
+export ledger adminCommitment: Bytes<32>;
+export ledger voteAttesterCommitment: Bytes<32>;
+export ledger votingDeadlineUnixSec: Uint<64>;
+export ledger ballotPaused: Boolean;
+export ledger ballotStatusNote: Opaque<"string">;
+export ledger issueCount: Uint<32>;
+export ledger totalValidVotes: Uint<64>;
+export ledger totalCanceledVotes: Uint<64>;
+export ledger issueSlots: Map<Uint<32>, Uint<32>>;
+export ledger issues: Map<Uint<32>, BallotIssue>;
+export ledger usedVoteNullifiers: Set<Bytes<32>>;
+
+// Off-chain private ZK witnesses (never disclosed on-chain)
+witness localAdminSecret(): Bytes<32>;
+witness localVoteAttesterSecret(): Bytes<32>;
+witness localVoterSecret(): Bytes<32>;
+
+export pure circuit computeAdminCommitment(adminSecret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([
+    pad(32, "daria-issue-vote:admin:v1"),
+    adminSecret
+  ]);
+}
+
+export pure circuit computeVoteAttesterCommitment(attesterSecret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([
+    pad(32, "daria-issue-vote:attester:v1"),
+    attesterSecret
+  ]);
+}
+
+export pure circuit computeVoteNullifier(
+  voterSecret: Bytes<32>,
+  issueNumber: Uint<32>
+): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([
+    pad(32, "daria-issue-vote:null:v1"),
+    voterSecret,
+    persistentHash<Uint<32>>(issueNumber)
+  ]);
+}
+
+constructor(
+  initHeader: ContractHeader,
+  initAdminCommitment: Bytes<32>,
+  initVoteAttesterCommitment: Bytes<32>,
+  deadlineUnixSec: Uint<64>
+) {
+  contractHeader = disclose(initHeader);
+  adminCommitment = disclose(initAdminCommitment);
+  voteAttesterCommitment = disclose(initVoteAttesterCommitment);
+  votingDeadlineUnixSec = disclose(deadlineUnixSec);
+  ballotPaused = false;
+  ballotStatusNote = default<Opaque<"string">>;
+  issueCount = 0;
+  totalValidVotes = 0;
+  totalCanceledVotes = 0;
+}
+
+/**
+ * Admin-only circuit (authenticated via ZK hash preimage of adminCommitment):
+ * Registers a new GitHub issue onto the on-chain ballot before the voting deadline.
+ */
+export circuit registerIssue(
+  issueNumber: Uint<32>,
+  description: Opaque<"string">,
+  githubUrl: Opaque<"string">
+): [] {
+  assert(blockTimeLt(votingDeadlineUnixSec), "Voting period has ended (deadline: 2027-02-01T00:00:00Z)");
+
+  const callerCommitment = disclose(computeAdminCommitment(localAdminSecret()));
+  assert(callerCommitment == adminCommitment, "Invalid admin secret");
+
+  const pubIssueNum = disclose(issueNumber);
+  assert(pubIssueNum > 0, "Issue number must be positive");
+  assert(!issues.member(pubIssueNum), "Issue number is already registered on the ballot");
+
+  const slot = issueCount;
+  assert(slot < 500, "Ballot issue capacity reached");
+
+  const entry = BallotIssue {
+    issueNumber: pubIssueNum,
+    description: disclose(description),
+    githubUrl: disclose(githubUrl),
+    votes: 0,
+    canceledVotes: 0,
+    disqualified: false,
+    moderationNote: default<Opaque<"string">>
+  };
+
+  issueSlots.insert(slot, pubIssueNum);
+  issues.insert(pubIssueNum, entry);
+  issueCount = (slot + 1) as Uint<32>;
+}
+
+/**
+ * Admin-only circuit: updates an existing issue's description or GitHub URL
+ * before the deadline while preserving its accumulated votes and moderation history.
+ */
+export circuit updateIssueMetadata(
+  issueNumber: Uint<32>,
+  description: Opaque<"string">,
+  githubUrl: Opaque<"string">
+): [] {
+  assert(blockTimeLt(votingDeadlineUnixSec), "Voting period has ended (deadline: 2027-02-01T00:00:00Z)");
+
+  const callerCommitment = disclose(computeAdminCommitment(localAdminSecret()));
+  assert(callerCommitment == adminCommitment, "Invalid admin secret");
+
+  const pubIssueNum = disclose(issueNumber);
+  assert(issues.member(pubIssueNum), "Issue number is not on the ballot");
+
+  const current = issues.lookup(pubIssueNum);
+  const updated = BallotIssue {
+    issueNumber: pubIssueNum,
+    description: disclose(description),
+    githubUrl: disclose(githubUrl),
+    votes: current.votes,
+    canceledVotes: current.canceledVotes,
+    disqualified: current.disqualified,
+    moderationNote: current.moderationNote
+  };
+  issues.insert(pubIssueNum, updated);
+}
+
+/**
+ * Admin-only emergency circuit breaker: pauses or resumes voting on-chain
+ * during an active Sybil/bot review with a public ledger status note.
+ */
+export circuit setBallotPaused(
+  paused: Boolean,
+  reason: Opaque<"string">
+): [] {
+  assert(blockTimeLt(votingDeadlineUnixSec), "Voting period has already ended");
+
+  const callerCommitment = disclose(computeAdminCommitment(localAdminSecret()));
+  assert(callerCommitment == adminCommitment, "Invalid admin secret");
+
+  ballotPaused = disclose(paused);
+  ballotStatusNote = disclose(reason);
+}
+
+/**
+ * Admin-only anti-abuse moderation circuit (usable during voting and up to 7 days
+ * after the 1 Feb 2027 cutoff to review last-minute bot bursts before locking winners):
+ * Can ONLY deduct exploitative votes (never inflate votes) and permanently records
+ * the canceled count and public reason on-chain for full community transparency.
+ */
+export circuit cancelExploitativeVotes(
+  issueNumber: Uint<32>,
+  votesToCancel: Uint<64>,
+  disqualifyIssue: Boolean,
+  reason: Opaque<"string">
+): [] {
+  const reviewWindowEnd = (votingDeadlineUnixSec + 604800) as Uint<64>;
+  assert(blockTimeLt(reviewWindowEnd), "Post-cutoff anti-abuse review window has closed");
+
+  const callerCommitment = disclose(computeAdminCommitment(localAdminSecret()));
+  assert(callerCommitment == adminCommitment, "Invalid admin secret");
+
+  const pubIssueNum = disclose(issueNumber);
+  assert(issues.member(pubIssueNum), "Issue number is not on the ballot");
+
+  const pubCancel = disclose(votesToCancel);
+  const pubDisqualify = disclose(disqualifyIssue);
+  const current = issues.lookup(pubIssueNum);
+  assert(pubCancel <= current.votes, "Cannot cancel more votes than the issue currently holds");
+  assert(pubCancel > 0 || pubDisqualify != current.disqualified, "No moderation change requested");
+
+  const updated = BallotIssue {
+    issueNumber: current.issueNumber,
+    description: current.description,
+    githubUrl: current.githubUrl,
+    votes: (current.votes - pubCancel) as Uint<64>,
+    canceledVotes: (current.canceledVotes + pubCancel) as Uint<64>,
+    disqualified: pubDisqualify,
+    moderationNote: disclose(reason)
+  };
+  issues.insert(pubIssueNum, updated);
+  totalValidVotes = (totalValidVotes - pubCancel) as Uint<64>;
+  totalCanceledVotes = (totalCanceledVotes + pubCancel) as Uint<64>;
+}
+
+/**
+ * Public voting circuit (enforced on-chain until 1 Feb 2027 00:00:00 UTC):
+ * Proves BOTH:
+ * 1) Signature attestation witness (voteAttesterCommitment) verifying the wallet's off-chain
+ *    signData challenge was cryptographically checked, preventing direct local proof stuffing, and
+ * 2) A unique per-wallet-per-issue ZK nullifier without revealing voter identity on-chain.
+ */
+export circuit castVote(issueNumber: Uint<32>): [] {
+  assert(blockTimeLt(votingDeadlineUnixSec), "Voting closed on 2027-02-01T00:00:00Z");
+  assert(!ballotPaused, "Voting is temporarily paused for anti-abuse review");
+
+  const attesterCheck = disclose(computeVoteAttesterCommitment(localVoteAttesterSecret()));
+  assert(attesterCheck == voteAttesterCommitment, "Unauthorized vote signature attester");
+
+  const pubIssueNum = disclose(issueNumber);
+  assert(issues.member(pubIssueNum), "Issue is not registered on this ballot");
+
+  const current = issues.lookup(pubIssueNum);
+  assert(!current.disqualified, "This issue has been disqualified from voting");
+
+  const nullifier = disclose(computeVoteNullifier(localVoterSecret(), issueNumber));
+  assert(!usedVoteNullifiers.member(nullifier), "Wallet has already voted for this issue");
+  usedVoteNullifiers.insert(nullifier);
+
+  const nextVotes = (current.votes + 1) as Uint<64>;
+  const updated = BallotIssue {
+    issueNumber: current.issueNumber,
+    description: current.description,
+    githubUrl: current.githubUrl,
+    votes: nextVotes,
+    canceledVotes: current.canceledVotes,
+    disqualified: current.disqualified,
+    moderationNote: current.moderationNote
+  };
+  issues.insert(pubIssueNum, updated);
+  totalValidVotes = (totalValidVotes + 1) as Uint<64>;
+}
