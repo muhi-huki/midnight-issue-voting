@@ -1,6 +1,6 @@
 import { createPrivateKey, createPublicKey, sign as cryptoSign } from 'node:crypto';
 
-export const DEFAULT_DARIA_ORIGIN = 'https://dariait.com';
+export const DEFAULT_DARIA_ORIGIN = 'https://night.dariait.com';
 export const FEB_1_2027_UTC_UNIX_SEC = 1_801_440_000; // 2027-02-01T00:00:00.000Z
 export const FEB_8_2027_UTC_UNIX_SEC = 1_802_044_800; // 2027-02-08T00:00:00.000Z
 export const ISSUE_VOTING_CONTRACT_SPEC = 'daria.midnight.issue-voting.v1';
@@ -9,7 +9,7 @@ export const ISSUE_VOTING_SOURCE_SHA256 =
   '545d2ed265a7eadde38d58c00620310cbf92d0b7966394101039f85af15791c9';
 export const DEFAULT_BALLOT_TITLE =
   'Beat the Devil Out of the Night — Game #1 (Until 1 Feb 2027)';
-export const DEFAULT_CANONICAL_DOMAIN = 'https://dariait.com';
+export const DEFAULT_CANONICAL_DOMAIN = 'https://night.dariait.com';
 export const DEFAULT_SCOPE_REPO_URL = 'https://github.com/muhi-huki/midnight-issue-voting';
 
 export type MidnightNetwork = 'mainnet' | 'preview';

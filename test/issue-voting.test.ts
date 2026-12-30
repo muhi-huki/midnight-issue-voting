@@ -31,7 +31,7 @@ describe('midnight-issue-voting SDK', () => {
       githubUrl: 'https://github.com/muhi-huki/midnight-guard/issues/7',
     });
     expect(challenge).toContain(ISSUE_VOTING_CONTRACT_SPEC);
-    expect(challenge).toContain('Domain: https://dariait.com');
+    expect(challenge).toContain('Domain: https://night.dariait.com');
 
     const signed = signVoteWithEd25519Seed('11'.repeat(32), challenge);
     expect(signed.verifyingKey).toHaveLength(64);
@@ -62,7 +62,7 @@ describe('midnight-issue-voting SDK', () => {
               specMatches: true,
               roundNumber: 1,
               ballotTitle: 'Beat the Devil Out of the Night — Game #1 (Until 1 Feb 2027)',
-              canonicalDomain: 'https://dariait.com',
+              canonicalDomain: 'https://night.dariait.com',
               scopeRepoUrl: 'https://github.com/muhi-huki/midnight-issue-voting',
               sourceCodeSha256: ISSUE_VOTING_SOURCE_SHA256,
               expectedSourceCodeSha256: ISSUE_VOTING_SOURCE_SHA256,

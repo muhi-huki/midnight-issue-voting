@@ -1,8 +1,8 @@
 # `midnight-issue-voting`
 
-**Zero-DUST On-Chain GitHub Issue Voting Smart Contract (`Compact v3`), Live Leaderboard Chart & TypeScript CLI/SDK on Midnight Network** — open for voting until **1 February 2027 00:00:00 UTC**, powered by [DARIA](https://dariait.com/#project-issue-voting).
+**Zero-DUST On-Chain GitHub Issue Voting Smart Contract (`Compact v3`), Live Leaderboard Chart & TypeScript CLI/SDK on Midnight Network** — open for voting until **1 February 2027 00:00:00 UTC**, powered by [DARIA](https://night.dariait.com/#project-issue-voting).
 
-- **Live Interactive Chart & Wallet Voting UI:** [https://dariait.com/#project-issue-voting](https://dariait.com/#project-issue-voting)
+- **Live Interactive Chart & Wallet Voting UI:** [https://night.dariait.com/#project-issue-voting](https://night.dariait.com/#project-issue-voting)
 - **Smart Contract:** [`contracts/issue_voting.compact`](./contracts/issue_voting.compact) (Compact `>= 0.23` / Ledger 9)
 - **Runtime Dependencies:** `0` (pure Node.js `>= 22` built-in `crypto` + `fetch`, MIT licensed)
 
@@ -47,12 +47,12 @@ npx tsx src/cli.ts chart --network preview
 ### Query the Public REST Leaderboard Directly (`curl`)
 
 ```bash
-curl -fsSL https://dariait.com/api/preview/voting/ballot
+curl -fsSL https://night.dariait.com/api/preview/voting/ballot
 ```
 
 ### Cast a `0 DUST` Vote
 
-- **Browser Wallet (`Lace` or `1AM`):** Open [https://dariait.com/#project-issue-voting](https://dariait.com/#project-issue-voting) and click **`Vote (0 DUST)`** next to any GitHub issue.
+- **Browser Wallet (`Lace` or `1AM`):** Open [https://night.dariait.com/#project-issue-voting](https://night.dariait.com/#project-issue-voting) and click **`Vote (0 DUST)`** next to any GitHub issue.
 - **Headless / Agent CLI (Ed25519 key):**
   ```bash
   npx tsx src/cli.ts vote --network preview --issue 1 --ed25519-seed <64_HEX_PRIVATE_SEED>

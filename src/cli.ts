@@ -193,7 +193,7 @@ async function main(): Promise<void> {
       '',
       'Options:',
       '  --network preview|mainnet              Target Midnight network (default: preview)',
-      '  --origin https://dariait.com           DARIA gateway origin',
+      '  --origin https://night.dariait.com           DARIA gateway origin',
       '  --json                                 Output raw JSON for chart/rounds',
     ].join('\n'),
   );

@@ -1,7 +1,7 @@
 {
   "name": "midnight-issue-voting",
   "version": "1.0.0",
-  "description": "Zero-DUST On-Chain GitHub Issue Voting Smart Contract (Compact v3), Leaderboard Chart CLI & TypeScript SDK on Midnight Network (until 1 Feb 2027 UTC), powered by DARIA (https://dariait.com).",
+  "description": "Zero-DUST On-Chain GitHub Issue Voting Smart Contract (Compact v3), Leaderboard Chart CLI & TypeScript SDK on Midnight Network (until 1 Feb 2027 UTC), powered by DARIA (https://night.dariait.com).",
   "license": "MIT",
   "type": "module",
   "engines": {

@@ -1,6 +1,6 @@
 {
   "schema": "daria.midnight.issue-voting.rounds.v1",
-  "canonicalDomain": "https://dariait.com",
+  "canonicalDomain": "https://night.dariait.com",
   "repository": "https://github.com/muhi-huki/midnight-issue-voting",
   "officialRoundCount": 0,
   "officialRounds": [],
